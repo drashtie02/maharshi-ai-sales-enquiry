@@ -1,0 +1,595 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maharshi Udyog | Enquiry Management</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#f4f6fb;color:#1e293b}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#172554;color:white;padding:28px 18px;position:fixed;top:0;bottom:0;left:0}
+.brand{font-size:21px;font-weight:bold;margin-bottom:8px}
+.brand-subtitle{color:#bfdbfe;font-size:12px;margin-bottom:42px}
+.nav-title{color:#93c5fd;font-size:11px;text-transform:uppercase;margin:22px 10px 12px;letter-spacing:1px}
+.nav-item{padding:13px 12px;border-radius:8px;margin-bottom:7px;color:#dbeafe;font-size:14px;cursor:pointer}
+.nav-item:hover{background:#263d75}
+.nav-item.active{background:#2563eb;color:white}
+.main{flex:1;min-width:0;margin-left:245px;padding:30px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:30px;scroll-margin-top:20px}
+h1{font-size:26px;margin-bottom:7px}
+.subtitle{color:#64748b;font-size:14px}
+button{border:0;cursor:pointer;border-radius:7px;padding:10px 13px;font-weight:600;font-size:12px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary-btn{background:#2563eb;color:white}
+.primary-btn:hover{background:#1d4ed8}
+.secondary-btn{background:#e2e8f0;color:#334155}
+.danger-btn{background:#fee2e2;color:#b91c1c}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:28px}
+.stat-card{background:white;padding:22px;border-radius:12px;border:1px solid #e2e8f0}
+.stat-label{color:#64748b;font-size:13px;margin-bottom:14px}
+.stat-value{font-size:29px;font-weight:bold}
+.stat-note{color:#94a3b8;font-size:12px;margin-top:8px}
+.content-card{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:22px;scroll-margin-top:20px}
+.table-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.table-header h2{font-size:18px}
+.filters{display:flex;gap:10px;flex-wrap:wrap}
+input,select,textarea{border:1px solid #cbd5e1;border-radius:7px;padding:10px;font-size:13px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#2563eb}
+.search{width:210px}
+.filter-select{width:160px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:950px}
+th{background:#f8fafc;color:#64748b;font-size:12px;text-align:left;padding:13px}
+td{padding:14px 11px;border-bottom:1px solid #e2e8f0;font-size:13px}
+.customer-name{font-weight:bold;color:#1e293b}
+.small-text{color:#64748b;font-size:11px;margin-top:5px}
+.badge{display:inline-block;padding:6px 9px;border-radius:20px;font-size:11px;font-weight:bold}
+.high{background:#fee2e2;color:#b91c1c}
+.medium{background:#fef3c7;color:#92400e}
+.low{background:#dcfce7;color:#166534}
+.category{background:#dbeafe;color:#1d4ed8}
+.pending{background:#e2e8f0;color:#475569}
+.action-btn{background:#eff6ff;color:#1d4ed8;padding:8px 9px;margin:2px}
+.edit-btn{background:#fef3c7;color:#92400e;padding:8px 9px;margin:2px}
+.delete-btn{background:#fee2e2;color:#b91c1c;padding:8px 9px;margin:2px}
+.empty{text-align:center;color:#64748b;padding:35px}
+.message{margin-bottom:15px;font-size:13px;color:#64748b}
+.modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:10;justify-content:center;align-items:center;padding:15px}
+.modal.show{display:flex}
+.modal-content{background:white;padding:25px;border-radius:12px;width:100%;max-width:650px;max-height:90vh;overflow-y:auto}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.close-btn{background:#f1f5f9;font-size:18px;padding:5px 10px}
+.form-group{margin-bottom:16px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:7px}
+textarea{min-height:120px;resize:vertical}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:15px;flex-wrap:wrap}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.detail-item{padding:13px;background:#f8fafc;border-radius:8px;overflow-wrap:anywhere}
+.detail-item label{color:#64748b;font-size:11px}
+.detail-item p{font-size:14px;font-weight:600}
+.email-body{white-space:pre-wrap;line-height:1.6;background:#f8fafc;padding:16px;border-radius:8px;font-size:13px;margin-top:10px;overflow-wrap:anywhere}
+@media(max-width:1000px){.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){.sidebar{display:none}.main{margin-left:0;padding:18px}.topbar{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:1fr 1fr;gap:10px}.stat-card{padding:15px}.stat-value{font-size:23px}.table-header{align-items:flex-start;flex-direction:column}.filters,.search,.filter-select{width:100%}.detail-grid{grid-template-columns:1fr}}
+</style>
+</head>
+
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+    <div class="brand">MAHARSHI UDYOG</div>
+    <div class="brand-subtitle">Sales Management System</div>
+    <div class="nav-title">Main Menu</div>
+
+    <div class="nav-item active" id="dashboardNav" onclick="goToDashboard()">
+        ▦ Dashboard
+    </div>
+
+    <div class="nav-item" id="enquiriesNav" onclick="goToEnquiries()">
+        ▤ Enquiries
+    </div>
+</aside>
+
+<main class="main">
+
+    <div class="topbar" id="dashboardSection">
+        <div>
+            <h1>Sales Dashboard</h1>
+            <p class="subtitle">Manage customer enquiries and AI-powered follow-ups.</p>
+        </div>
+        <button class="primary-btn" onclick="openAddModal()">+ Add New Enquiry</button>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-label">Total Enquiries</div>
+            <div class="stat-value" id="totalCount">0</div>
+            <div class="stat-note">All received enquiries</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">High Priority</div>
+            <div class="stat-value" id="highCount">0</div>
+            <div class="stat-note">Requires urgent attention</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">New Machine Enquiries</div>
+            <div class="stat-value" id="machineCount">0</div>
+            <div class="stat-note">Potential machine purchases</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Service Enquiries</div>
+            <div class="stat-value" id="serviceCount">0</div>
+            <div class="stat-note">Service and support requests</div>
+        </div>
+    </div>
+
+    <section class="content-card" id="enquiriesSection">
+        <div class="table-header">
+            <div>
+                <h2>Customer Enquiries</h2>
+                <p class="subtitle" style="margin-top:6px">View, search, edit and manage customer enquiries.</p>
+            </div>
+            <div class="filters">
+                <input class="search" id="searchInput" placeholder="Search customer..." oninput="renderTable()">
+                <select class="filter-select" id="priorityFilter" onchange="renderTable()">
+                    <option value="">All Priorities</option>
+                    <option value="High">High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
+                </select>
+                <select class="filter-select" id="categoryFilter" onchange="renderTable()">
+                    <option value="">All Categories</option>
+                    <option value="New machine enquiry">New machine</option>
+                    <option value="Spare parts enquiry">Spare parts</option>
+                    <option value="Service enquiry">Service</option>
+                    <option value="General enquiry">General</option>
+                </select>
+            </div>
+        </div>
+
+        <p class="message" id="statusMessage">Loading enquiries...</p>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Machine Required</th>
+                        <th>Category</th>
+                        <th>Priority</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="enquiryTable">
+                    <tr><td colspan="6" class="empty">Loading enquiries...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+</div>
+
+<!-- Add enquiry modal -->
+<div class="modal" id="addModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Add Customer Enquiry</h2>
+            <button class="close-btn" onclick="closeModal('addModal')">×</button>
+        </div>
+
+        <form id="addForm">
+            <div class="form-group">
+                <label>Customer Enquiry Message *</label>
+                <textarea id="newMessage" required minlength="5"
+                    placeholder="Example: We need a labelling machine. Please share the quotation."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Enquiry Source</label>
+                <select id="newSource">
+                    <option value="website">Website</option>
+                    <option value="email">Email</option>
+                    <option value="phone">Phone</option>
+                    <option value="manual">Manual Entry</option>
+                </select>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="secondary-btn" onclick="closeModal('addModal')">Cancel</button>
+                <button type="submit" class="primary-btn" id="addSubmitBtn">Submit Enquiry</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit enquiry modal -->
+<div class="modal" id="editModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Edit Enquiry</h2>
+            <button class="close-btn" onclick="closeModal('editModal')">×</button>
+        </div>
+
+        <form id="editForm">
+            <input type="hidden" id="editId">
+
+            <div class="form-group">
+                <label>Customer Enquiry Message *</label>
+                <textarea id="editMessage" required minlength="5"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Enquiry Source</label>
+                <select id="editSource">
+                    <option value="website">Website</option>
+                    <option value="email">Email</option>
+                    <option value="phone">Phone</option>
+                    <option value="manual">Manual Entry</option>
+                </select>
+            </div>
+
+            <p class="message">Saving changes will rerun AI extraction, classification, priority assignment and email generation.</p>
+
+            <div class="modal-actions">
+                <button type="button" class="secondary-btn" onclick="closeModal('editModal')">Cancel</button>
+                <button type="submit" class="primary-btn" id="editSubmitBtn">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- View details modal -->
+<div class="modal" id="detailModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Enquiry Details</h2>
+            <button class="close-btn" onclick="closeModal('detailModal')">×</button>
+        </div>
+        <div id="detailContent"></div>
+    </div>
+</div>
+
+<!-- Email modal -->
+<div class="modal" id="emailModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Follow-up Email</h2>
+            <button class="close-btn" onclick="closeModal('emailModal')">×</button>
+        </div>
+        <div id="emailContent"></div>
+    </div>
+</div>
+
+<script>
+const API_URL = "";
+let enquiries = [];
+
+function setActiveNav(id) {
+    document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+}
+
+function goToDashboard() {
+    setActiveNav("dashboardNav");
+    document.getElementById("dashboardSection").scrollIntoView({behavior:"smooth"});
+}
+
+function goToEnquiries() {
+    setActiveNav("enquiriesNav");
+    document.getElementById("enquiriesSection").scrollIntoView({behavior:"smooth"});
+    loadEnquiries();
+}
+
+async function loadEnquiries() {
+    const status = document.getElementById("statusMessage");
+    status.textContent = "Loading enquiries...";
+
+    try {
+        const response = await fetch(`${API_URL}/enquiries`);
+        if (!response.ok) throw new Error("Could not fetch enquiries");
+
+        enquiries = await response.json();
+        updateStats();
+        renderTable();
+        status.textContent = `Showing ${enquiries.length} enquiries`;
+    } catch (error) {
+        status.textContent = "Error loading enquiries: " + error.message;
+        document.getElementById("enquiryTable").innerHTML =
+            `<tr><td colspan="6" class="empty">Unable to connect to backend. Check that FastAPI is running.</td></tr>`;
+    }
+}
+
+function updateStats() {
+    document.getElementById("totalCount").textContent = enquiries.length;
+    document.getElementById("highCount").textContent =
+        enquiries.filter(e => e.priority === "High").length;
+    document.getElementById("machineCount").textContent =
+        enquiries.filter(e => e.category === "New machine enquiry").length;
+    document.getElementById("serviceCount").textContent =
+        enquiries.filter(e => e.category === "Service enquiry").length;
+}
+
+function renderTable() {
+    const tbody = document.getElementById("enquiryTable");
+    const search = document.getElementById("searchInput").value.toLowerCase();
+    const priority = document.getElementById("priorityFilter").value;
+    const category = document.getElementById("categoryFilter").value;
+
+    const filtered = enquiries.filter(e => {
+        const searchable = [
+            e.customer_name, e.company, e.email, e.customer_message,
+            e.required_machine, e.mobile
+        ].filter(Boolean).join(" ").toLowerCase();
+
+        return searchable.includes(search)
+            && (!priority || e.priority === priority)
+            && (!category || e.category === category);
+    });
+
+    if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty">No enquiries found.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = filtered.map(e => {
+        const priorityValue = ["High","Medium","Low"].includes(e.priority) ? e.priority : "Pending";
+        const priorityClass = priorityValue.toLowerCase();
+        const date = e.created_at ? new Date(e.created_at).toLocaleDateString() : "-";
+
+        return `
+        <tr>
+            <td>
+                <div class="customer-name">${escapeHTML(e.customer_name || "Unknown customer")}</div>
+                <div class="small-text">${escapeHTML(e.company || e.email || "No company/email")}</div>
+            </td>
+            <td>${escapeHTML(e.required_machine || "Not identified")}</td>
+            <td><span class="badge category">${escapeHTML(e.category || "Pending")}</span></td>
+            <td><span class="badge ${priorityClass}">${priorityValue}</span></td>
+            <td>${escapeHTML(date)}</td>
+            <td>
+                <button class="action-btn" onclick="viewEnquiry(${Number(e.id)})">View</button>
+                <button class="action-btn" onclick="viewEmail(${Number(e.id)})">Email</button>
+                <button class="edit-btn" onclick="openEdit(${Number(e.id)})">Edit</button>
+                <button class="delete-btn" onclick="deleteEnquiry(${Number(e.id)})">Delete</button>
+            </td>
+        </tr>`;
+    }).join("");
+}
+
+function openAddModal() {
+    document.getElementById("addForm").reset();
+    openModal("addModal");
+}
+
+document.getElementById("addForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const button = document.getElementById("addSubmitBtn");
+    button.disabled = true;
+    button.textContent = "Processing...";
+
+    try {
+        const response = await fetch(`${API_URL}/enquiries`, {
+            method: "POST",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({
+                customer_message: document.getElementById("newMessage").value,
+                source: document.getElementById("newSource").value
+            })
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Unable to save enquiry");
+
+        closeModal("addModal");
+        await loadEnquiries();
+
+        if (data.processing_error) {
+            alert("Enquiry saved, but AI processing failed. You can retry it in Swagger.");
+        } else {
+            alert("Enquiry submitted and AI processed successfully!");
+        }
+    } catch (error) {
+        alert("Error: " + error.message);
+    } finally {
+        button.disabled = false;
+        button.textContent = "Submit Enquiry";
+    }
+});
+
+function openEdit(id) {
+    const e = enquiries.find(item => Number(item.id) === Number(id));
+    if (!e) return alert("Enquiry not found");
+
+    document.getElementById("editId").value = e.id;
+    document.getElementById("editMessage").value = e.customer_message || "";
+    document.getElementById("editSource").value = e.source || "website";
+    openModal("editModal");
+}
+
+document.getElementById("editForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const id = document.getElementById("editId").value;
+    const button = document.getElementById("editSubmitBtn");
+
+    button.disabled = true;
+    button.textContent = "Updating and processing...";
+
+    try {
+        const response = await fetch(`${API_URL}/enquiries/${id}`, {
+            method: "PUT",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({
+                customer_message: document.getElementById("editMessage").value,
+                source: document.getElementById("editSource").value
+            })
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Unable to update enquiry");
+
+        closeModal("editModal");
+        await loadEnquiries();
+
+        if (data.processing_error) {
+            alert("Enquiry updated, but AI processing failed: " + data.processing_error);
+        } else {
+            alert("Enquiry updated and AI results regenerated successfully!");
+        }
+    } catch (error) {
+        alert("Update error: " + error.message);
+    } finally {
+        button.disabled = false;
+        button.textContent = "Save Changes";
+    }
+});
+
+async function deleteEnquiry(id) {
+    const e = enquiries.find(item => Number(item.id) === Number(id));
+    if (!e) return alert("Enquiry not found");
+
+    const customer = e.customer_name || `Enquiry #${id}`;
+    const confirmed = confirm(
+        `Are you sure you want to permanently delete ${customer}'s enquiry? This cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+        const response = await fetch(`${API_URL}/enquiries/${id}`, {
+            method: "DELETE"
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Delete failed");
+
+        await loadEnquiries();
+        alert(data.message || "Enquiry deleted successfully");
+    } catch (error) {
+        alert("Delete error: " + error.message);
+    }
+}
+
+function viewEnquiry(id) {
+    const e = enquiries.find(item => Number(item.id) === Number(id));
+    if (!e) return alert("Enquiry not found");
+
+    const fields = [
+        ["Customer Name",e.customer_name],
+        ["Company",e.company],
+        ["Email",e.email],
+        ["Mobile",e.mobile],
+        ["Country",e.country],
+        ["Machine Required",e.required_machine],
+        ["Category",e.category],
+        ["Priority",e.priority],
+        ["Source",e.source],
+        ["Original Message",e.customer_message]
+    ];
+
+    document.getElementById("detailContent").innerHTML = `
+        <div class="detail-grid">
+            ${fields.map(([label,value]) => `
+                <div class="detail-item">
+                    <label>${escapeHTML(label)}</label>
+                    <p>${escapeHTML(value || "Not available")}</p>
+                </div>
+            `).join("")}
+        </div>
+    `;
+
+    openModal("detailModal");
+}
+
+async function viewEmail(id) {
+    const content = document.getElementById("emailContent");
+    content.textContent = "Loading email...";
+    openModal("emailModal");
+
+    try {
+        const response = await fetch(`${API_URL}/enquiries/${id}/email`);
+        const data = await response.json();
+
+        if (!response.ok) throw new Error(data.detail || "Unable to fetch email");
+
+        const recipient = data.recipient || "";
+
+        content.innerHTML = `
+            <div class="detail-item">
+                <label>Recipient</label>
+                <p>${escapeHTML(recipient || "No customer email available")}</p>
+            </div>
+
+            <div class="form-group" style="margin-top:15px">
+                <label>Subject</label>
+                <input value="${escapeHTML(data.subject || "")}" readonly>
+            </div>
+
+            <label>Email Body</label>
+            <div class="email-body">${escapeHTML(data.body || "No email generated")}</div>
+
+            <div class="modal-actions">
+                <button class="secondary-btn" onclick="closeModal('emailModal')">Close</button>
+                <button class="primary-btn"
+                    onclick="sendEmail(${Number(id)})"
+                    ${!recipient || !data.subject || !data.body ? "disabled" : ""}>
+                    Send Follow-up Email
+                </button>
+            </div>
+        `;
+    } catch (error) {
+        content.textContent = "Error: " + error.message;
+    }
+}
+
+async function sendEmail(id) {
+    if (!confirm("Are you sure you want to send this follow-up email?")) return;
+
+    try {
+        const response = await fetch(`${API_URL}/enquiries/${id}/send-email`, {
+            method: "POST"
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Email sending failed");
+
+        alert(data.message || "Email sent successfully!");
+        closeModal("emailModal");
+    } catch (error) {
+        alert("Email error: " + error.message);
+    }
+}
+
+function openModal(id) {
+    document.getElementById(id).classList.add("show");
+}
+
+function closeModal(id) {
+    document.getElementById(id).classList.remove("show");
+}
+
+function escapeHTML(value) {
+    return String(value)
+        .replace(/&/g,"&amp;")
+        .replace(/</g,"&lt;")
+        .replace(/>/g,"&gt;")
+        .replace(/"/g,"&quot;")
+        .replace(/'/g,"&#039;");
+}
+
+document.querySelectorAll(".modal").forEach(modal => {
+    modal.addEventListener("click", function(event) {
+        if (event.target === modal) modal.classList.remove("show");
+    });
+});
+
+loadEnquiries();
+</script>
+</body>
+</html>
