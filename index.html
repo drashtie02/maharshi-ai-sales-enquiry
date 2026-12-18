@@ -29,6 +29,7 @@ th{color:var(--muted);font-weight:650;background:#fbfcfe;font-size:12px}
 .customer-name{font-weight:700}.subtext{font-size:12px;color:var(--muted);margin-top:4px}
 .badge{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:700;background:#eef2ff;color:#4338ca}
 .high{background:#fee2e2;color:#b91c1c}.medium{background:#fef3c7;color:#92400e}.low{background:#dcfce7;color:#166534}
+.priority-select{min-width:105px;padding:7px 8px;font-size:12px;font-weight:650;border-radius:8px}.status-new{background:#dbeafe;color:#1d4ed8}.status-under-review{background:#fef3c7;color:#92400e}.status-contacted{background:#e0e7ff;color:#3730a3}.status-qualified{background:#dcfce7;color:#166534}.status-closed{background:#e2e8f0;color:#334155}.status-select{min-width:135px;padding:7px 8px;font-size:12px;font-weight:650;border-radius:8px}
 .actions{display:flex;gap:5px;flex-wrap:wrap}.empty{padding:35px;text-align:center;color:var(--muted)}
 .modal-backdrop{display:none;position:fixed;inset:0;background:#0f172a88;z-index:20;align-items:center;justify-content:center;padding:18px}
 .modal-backdrop.show{display:flex}.modal{width:min(760px,100%);max-height:92vh;overflow:auto;background:white;border-radius:14px;padding:23px;box-shadow:0 20px 60px #0003}
@@ -76,11 +77,14 @@ textarea{width:100%;min-height:130px;resize:vertical}.form-row{display:grid;grid
         <select id="categoryFilter" onchange="renderTable()">
           <option value="">All categories</option><option>New machine enquiry</option><option>Spare parts enquiry</option><option>Service enquiry</option><option>General enquiry</option>
         </select>
+        <select id="statusFilter" onchange="renderTable()">
+          <option value="">All enquiry statuses</option><option>New</option><option>Under Review</option><option>Contacted</option><option>Qualified</option><option>Closed</option>
+        </select>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Customer</th><th>Machine Required</th><th>Category</th><th>Priority</th><th>Date</th><th>Actions</th></tr></thead>
-          <tbody id="enquiriesTable"><tr><td colspan="6" class="empty">Loading enquiries...</td></tr></tbody>
+          <thead><tr><th>Customer</th><th>Machine Required</th><th>Category</th><th>Priority</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+          <tbody id="enquiriesTable"><tr><td colspan="7" class="empty">Loading enquiries...</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -133,9 +137,11 @@ textarea{width:100%;min-height:130px;resize:vertical}.form-row{display:grid;grid
 <div class="toast" id="toast"></div>
 
 <script>
+// The dashboard and API are hosted together, so they use the same web address.
 const API_URL = "";
 let enquiries = [];
 
+// Safely show customer text without allowing it to run as HTML code.
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;"
@@ -168,6 +174,27 @@ function priorityBadge(priority) {
   const cls = String(priority || "").toLowerCase();
   return `<span class="badge ${["high","medium","low"].includes(cls) ? cls : ""}">${escapeHtml(priority || "Pending")}</span>`;
 }
+
+// AI supplies the initial priority. Salespeople can change it when they have better context.
+const PRIORITY_OPTIONS = ["High", "Medium", "Low"];
+
+function prioritySelect(item) {
+  const currentPriority = item.priority || "Medium";
+  return `<select class="priority-select" aria-label="Change enquiry priority" onchange="changeEnquiryPriority(${item.id}, this.value)">
+    ${PRIORITY_OPTIONS.map(priority => `<option value="${priority}" ${priority === currentPriority ? "selected" : ""}>${priority}</option>`).join("")}
+  </select>`;
+}
+
+// These are the sales statuses that the salesperson can change from the dashboard.
+const ENQUIRY_STATUSES = ["New", "Under Review", "Contacted", "Qualified", "Closed"];
+
+function statusSelect(item) {
+  const currentStatus = item.status || "New";
+  return `<select class="status-select" aria-label="Change enquiry status" onchange="changeEnquiryStatus(${item.id}, this.value)">
+    ${ENQUIRY_STATUSES.map(status => `<option value="${status}" ${status === currentStatus ? "selected" : ""}>${status}</option>`).join("")}
+  </select>`;
+}
+// A shared helper for backend requests. It also turns API errors into readable messages.
 async function apiFetch(url, options={}) {
   const response = await fetch(API_URL + url, {
     ...options,
@@ -181,15 +208,16 @@ async function apiFetch(url, options={}) {
   }
   return data;
 }
+// Load the latest enquiry records from the database.
 async function loadEnquiries() {
   const tbody = document.getElementById("enquiriesTable");
-  tbody.innerHTML = `<tr><td colspan="6" class="empty">Loading enquiries...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="7" class="empty">Loading enquiries...</td></tr>`;
   try {
     enquiries = await apiFetch("/enquiries");
     updateStats();
     renderTable();
   } catch (error) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty">${escapeHtml(error.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">${escapeHtml(error.message)}</td></tr>`;
     showToast("Could not load enquiries: " + error.message);
   }
 }
@@ -199,17 +227,19 @@ function updateStats() {
   document.getElementById("machineCount").textContent = enquiries.filter(x => x.category === "New machine enquiry").length;
   document.getElementById("serviceCount").textContent = enquiries.filter(x => x.category === "Service enquiry").length;
 }
+// Apply the search and dropdown filters, then display the matching enquiries.
 function renderTable() {
   const search = document.getElementById("searchInput").value.toLowerCase();
   const priority = document.getElementById("priorityFilter").value;
   const category = document.getElementById("categoryFilter").value;
+  const status = document.getElementById("statusFilter").value;
   const filtered = enquiries.filter(item => {
     const haystack = [item.customer_name,item.company,item.email,item.mobile,item.country,item.required_machine,item.customer_message].join(" ").toLowerCase();
-    return haystack.includes(search) && (!priority || item.priority === priority) && (!category || item.category === category);
+    return haystack.includes(search) && (!priority || item.priority === priority) && (!category || item.category === category) && (!status || (item.status || "New") === status);
   });
   const tbody = document.getElementById("enquiriesTable");
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty">No enquiries found.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">No enquiries found.</td></tr>`;
     return;
   }
   tbody.innerHTML = filtered.map(item => `
@@ -217,7 +247,8 @@ function renderTable() {
       <td><div class="customer-name">${escapeHtml(item.customer_name || "Unknown customer")}</div><div class="subtext">${escapeHtml(item.company || item.email || "Details not found")}</div></td>
       <td>${escapeHtml(item.required_machine || "Not identified")}</td>
       <td>${escapeHtml(item.category || "Pending")}</td>
-      <td>${priorityBadge(item.priority)}</td>
+      <td>${prioritySelect(item)}</td>
+      <td>${statusSelect(item)}</td>
       <td>${formatDate(item.created_at)}</td>
       <td><div class="actions">
         <button class="secondary small" onclick="viewEnquiry(${item.id})">View</button>
@@ -227,6 +258,56 @@ function renderTable() {
       </div></td>
     </tr>`).join("");
 }
+// Save a salesperson's priority correction without running AI again.
+async function changeEnquiryPriority(id, newPriority) {
+  if (!PRIORITY_OPTIONS.includes(newPriority)) {
+    showToast("Please select High, Medium or Low priority.");
+    await loadEnquiries();
+    return;
+  }
+
+  try {
+    const updated = await apiFetch(`/enquiries/${id}/priority`, {
+      method: "PATCH",
+      body: JSON.stringify({ priority: newPriority })
+    });
+
+    const index = enquiries.findIndex(item => item.id === id);
+    if (index !== -1) enquiries[index] = { ...enquiries[index], ...updated };
+    updateStats();
+    showToast(`Priority changed to ${newPriority}.`);
+    renderTable();
+  } catch (error) {
+    showToast("Could not update priority: " + error.message);
+    await loadEnquiries();
+  }
+}
+
+// Save the salesperson-selected enquiry status without running AI again.
+async function changeEnquiryStatus(id, newStatus) {
+  if (!ENQUIRY_STATUSES.includes(newStatus)) {
+    showToast("Please select a valid enquiry status.");
+    await loadEnquiries();
+    return;
+  }
+
+  try {
+    const updated = await apiFetch(`/enquiries/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: newStatus })
+    });
+
+    // Update the local record so the dashboard reflects the saved value.
+    const index = enquiries.findIndex(item => item.id === id);
+    if (index !== -1) enquiries[index] = { ...enquiries[index], ...updated };
+    showToast(`Enquiry status changed to ${newStatus}.`);
+    renderTable();
+  } catch (error) {
+    showToast("Could not update enquiry status: " + error.message);
+    await loadEnquiries();
+  }
+}
+
 function detail(label, value) {
   return `<div class="detail"><div class="detail-label">${escapeHtml(label)}</div><div class="detail-value">${escapeHtml(value || "Not provided / not found")}</div></div>`;
 }
@@ -246,7 +327,8 @@ function viewEnquiry(id) {
     <div class="section-title">Enquiry Analysis</div>
     <div class="detail-grid">
       ${detail("Category",item.category)}
-      ${detail("Priority",item.priority)}
+      ${detail("AI-assigned / Current Priority",item.priority)}
+      ${detail("Enquiry Status",item.status || "New")}
       ${detail("Source",item.source)}
       ${detail("Received Date",formatDate(item.created_at))}
     </div>
@@ -263,6 +345,7 @@ function openAddModal() {
   document.getElementById("newSource").value = "website";
   openModal("addModal");
 }
+// Save a new enquiry. The backend then runs the AI extraction and analysis.
 async function createEnquiry() {
   const button = document.getElementById("saveNewButton");
   const customer_message = document.getElementById("newMessage").value.trim();
@@ -285,6 +368,7 @@ function openEdit(id) {
   document.getElementById("editSource").value = item.source || "website";
   openModal("editModal");
 }
+// Save the edited message; the backend runs the AI analysis again.
 async function updateEnquiry() {
   const id = document.getElementById("editId").value;
   const customer_message = document.getElementById("editMessage").value.trim();

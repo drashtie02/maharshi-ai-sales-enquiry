@@ -1,71 +1,70 @@
 # Maharshi Udyog – AI Sales Enquiry Management System
 
-An AI-powered sales enquiry management system built to automate customer enquiry processing, customer detail extraction, enquiry classification, priority assignment, and follow-up email generation.
-
-## Overview
-
-The Maharshi Udyog AI Sales Enquiry Management System helps sales teams manage customer enquiries efficiently. It uses AI to understand incoming customer messages, extract relevant information, categorize enquiries, assign priorities, and generate professional follow-up emails.
+An AI-powered sales enquiry and email automation platform built using Python, FastAPI, PostgreSQL, and Groq AI.
 
 ## Features
 
-- **Enquiry Management:** Create, view, update, and delete customer enquiries.
-- **AI-Powered Information Extraction:** Extract customer name, company, email, country, mobile number, and required machine.
-- **Enquiry Classification:** Automatically categorize enquiries into:
-  - New Machine Enquiry
-  - Spare Parts Enquiry
-  - Service Enquiry
-  - General Enquiry
-- **Priority Assignment:** Automatically assign High, Medium, or Low priority.
-- **AI Follow-Up Email Generation:** Generate professional email drafts based on enquiry details.
-- **Email Integration:** Send generated follow-up emails to customers.
-- **Dashboard:** View enquiry statistics and manage enquiries from a centralized interface.
-- **Database Storage:** Store enquiry records in PostgreSQL.
+### Task 1 – AI Sales Enquiry Management
+- Create, view, update, and delete customer enquiries.
+- Extract customer name, company, email, phone, country, and machine requirements.
+- Automatically classify enquiries into New Machine, Spare Parts, Service, and General categories.
+- Assign High, Medium, or Low priority.
+- Generate professional follow-up email drafts.
+- Update enquiry priority and sales status.
+- Send follow-up emails through the Resend API.
+- Dashboard with search, filters, and enquiry statistics.
+
+### Task 4 – AI Email Automation
+- Process incoming support emails using AI.
+- Categorize emails into Sales, Service, Spare Parts, and Accounts.
+- Identify the responsible department.
+- Assign priority and identify urgent messages.
+- Generate suggested email replies.
+- Allow human review and approval of generated drafts.
+- Load sample emails for testing.
 
 ## Technology Stack
 
 | Component | Technology |
 |---|---|
 | Backend | Python, FastAPI |
-| AI Integration | Groq API |
-| AI Model | GPT-OSS-20B |
+| AI | Groq API |
 | Database | PostgreSQL |
 | ORM | SQLAlchemy |
 | Frontend | HTML, CSS, JavaScript |
-| Email | Python SMTP |
-| Server | Uvicorn |
+| Email Delivery | Resend API |
+| Deployment | Render |
 
 ## Project Structure
 
 ```text
 maharshi-ai-sales-enquiry/
-│
 ├── main.py
 ├── index.html
 ├── requirements.txt
-├── .env
 ├── .gitignore
 └── README.md
 ```
 
-## Installation and Setup
+## Local Setup
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/maharshi-ai-sales-enquiry.git
+git clone https://github.com/drashtie02/maharshi-ai-sales-enquiry.git
 cd maharshi-ai-sales-enquiry
 ```
 
-### 2. Create a virtual environment
+### 2. Create and activate a virtual environment
 
 ```bash
 python -m venv venv
 ```
 
-Activate it on Windows:
+Windows PowerShell:
 
 ```powershell
-venv\Scripts\activate
+venv\Scripts\Activate.ps1
 ```
 
 ### 3. Install dependencies
@@ -76,21 +75,22 @@ pip install -r requirements.txt
 
 ### 4. Configure environment variables
 
-Create a `.env` file in the project root:
+Create a `.env` file in the project root.
+
+Configure the following variables using your own credentials:
 
 ```env
-DATABASE_URL=postgresql+psycopg://USERNAME:PASSWORD@HOST:5432/DATABASE_NAME
+DATABASE_URL=your_postgresql_connection_string
 GROQ_API_KEY=your_groq_api_key
-
-SENDER_EMAIL=your_email@gmail.com
-SENDER_PASSWORD=your_email_app_password
+RESEND_API_KEY=your_resend_api_key
+SENDER_EMAIL=your_verified_sender_email
 SENDER_NAME=Maharshi Udyog
 COMPANY_PHONE=your_company_phone
 ```
 
-Replace the placeholder values with your actual credentials. Never commit your `.env` file to GitHub.
+Never commit `.env` or expose API keys publicly.
 
-### 5. Run the application
+### 5. Start the application
 
 ```bash
 uvicorn main:app --reload
@@ -98,49 +98,33 @@ uvicorn main:app --reload
 
 ## Application URLs
 
-After starting the application locally:
-
-| Page | URL |
+| Page | Local URL |
 |---|---|
-| Dashboard | http://127.0.0.1:8000/dashboard |
+| Sales Dashboard | http://127.0.0.1:8000/dashboard |
+| Email Automation | http://127.0.0.1:8000/email-automation |
 | API Documentation | http://127.0.0.1:8000/docs |
 | Health Check | http://127.0.0.1:8000/health |
 | Database Check | http://127.0.0.1:8000/db-check |
 
-## API Endpoints
+## Deployment
 
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/enquiries` | Create and process an enquiry |
-| GET | `/enquiries` | Retrieve all enquiries |
-| GET | `/enquiries/{id}` | Retrieve an enquiry |
-| PUT | `/enquiries/{id}` | Update an enquiry and reprocess it |
-| DELETE | `/enquiries/{id}` | Delete an enquiry |
-| POST | `/enquiries/{id}/extract` | Retry AI processing |
-| GET | `/enquiries/{id}/email` | Retrieve generated follow-up email |
-| POST | `/enquiries/{id}/send-email` | Send follow-up email |
+The application is deployed using Render with PostgreSQL.
 
-## AI Processing Workflow
+Configure the required environment variables in the Render service dashboard. Install dependencies using `pip install -r requirements.txt`.
 
-1. Customer submits an enquiry.
-2. The original enquiry is stored in PostgreSQL.
-3. Groq AI extracts customer and machine information.
-4. The enquiry is classified into the appropriate category.
-5. AI assigns a priority based on the customer's requirements.
-6. A professional follow-up email is generated.
-7. The processed information is saved in PostgreSQL.
-8. The sales team can review the enquiry and send the follow-up email through the dashboard.
+Use the following start command:
 
-## Future Improvements
+```bash
+uvicorn main:app --host 0.0.0.0 --port $PORT
+```
 
-- Google Sheets and CRM integration.
-- Automated follow-up reminders.
-- Enquiry notifications for sales representatives.
-- Advanced sales analytics and reporting.
-- Automatic assignment of enquiries to sales representatives.
+## Security
+
+- Keep API keys and database credentials in environment variables.
+- Do not commit `.env` files.
+- Review generated email drafts before sending.
+- Restrict production access and configure appropriate CORS settings.
 
 ---
 
-**Developed for Maharshi Udyog**
-
-*AI-powered enquiry processing and sales management.*
+Developed for Maharshi Udyog.
